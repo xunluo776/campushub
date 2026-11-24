@@ -16,8 +16,13 @@ const TYPE_LABELS: Record<ResourceType, string> = {
 
 // One resource in the ResourceList grid.
 function ResourceCard({ resource, isSelected, onSelect }: ResourceCardProps): JSX.Element {
+  // the card is an article named by its heading, so screen readers (and E2E tests) can
+  // tell the "Book" buttons on different cards apart
+  const headingId = `resource-${resource.id}-name`;
+
   return (
-    <div
+    <article
+      aria-labelledby={headingId}
       className={
         isSelected
           ? 'rounded-lg border-2 border-blue-500 p-4'
@@ -25,7 +30,9 @@ function ResourceCard({ resource, isSelected, onSelect }: ResourceCardProps): JS
       }
     >
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h3 className="font-medium text-gray-900">{resource.name}</h3>
+        <h3 id={headingId} className="font-medium text-gray-900">
+          {resource.name}
+        </h3>
         <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
           {TYPE_LABELS[resource.type]}
         </span>
@@ -46,7 +53,7 @@ function ResourceCard({ resource, isSelected, onSelect }: ResourceCardProps): JS
           {isSelected ? 'Selected' : 'Book'}
         </button>
       </div>
-    </div>
+    </article>
   );
 }
 

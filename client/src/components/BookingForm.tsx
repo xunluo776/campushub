@@ -41,8 +41,13 @@ function BookingForm({ resource, userId, onBooked }: BookingFormProps): JSX.Elem
 
   if (resource === null) {
     return (
-      <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-2 text-lg font-semibold text-gray-900">Book a Resource</h2>
+      <section
+        aria-labelledby="booking-form-heading"
+        className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm"
+      >
+        <h2 id="booking-form-heading" className="mb-2 text-lg font-semibold text-gray-900">
+          Book a Resource
+        </h2>
         <p className="text-sm text-gray-500">Pick a resource from the list to book it.</p>
       </section>
     );
@@ -85,8 +90,13 @@ function BookingForm({ resource, userId, onBooked }: BookingFormProps): JSX.Elem
   }
 
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-      <h2 className="mb-1 text-lg font-semibold text-gray-900">Book a Resource</h2>
+    <section
+      aria-labelledby="booking-form-heading"
+      className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm"
+    >
+      <h2 id="booking-form-heading" className="mb-1 text-lg font-semibold text-gray-900">
+        Book a Resource
+      </h2>
       <p className="mb-4 text-sm text-gray-600">
         {selected.name} <span className="text-gray-400">·</span> {selected.location}
       </p>

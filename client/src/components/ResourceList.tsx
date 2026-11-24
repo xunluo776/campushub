@@ -27,14 +27,20 @@ function ResourceList({ selectedResourceId, onSelect }: ResourceListProps): JSX.
   const { resources, typeFilter, setTypeFilter, isLoading, error, reload } = useResources();
 
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+    <section
+      aria-labelledby="resources-heading"
+      className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm"
+    >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-gray-900">Campus Resources</h2>
-        <div className="flex flex-wrap gap-2">
+        <h2 id="resources-heading" className="text-lg font-semibold text-gray-900">
+          Campus Resources
+        </h2>
+        <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-2">
           {FILTERS.map((filter) => (
             <button
               key={filter.label}
               type="button"
+              aria-pressed={filter.value === typeFilter}
               onClick={() => setTypeFilter(filter.value)}
               className={
                 filter.value === typeFilter
