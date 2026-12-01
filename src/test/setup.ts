@@ -12,6 +12,10 @@ if (process.env.PORT === undefined) {
 if (process.env.MONGO_URI === undefined) {
   process.env.MONGO_URI = 'mongodb://127.0.0.1:1/not-used-in-tests';
 }
+// test-only secret for the JWTs in middleware/auth.ts
+if (process.env.JWT_SECRET === undefined) {
+  process.env.JWT_SECRET = 'test-only-jwt-secret-not-used-anywhere-real';
+}
 
 let mongoServer: MongoMemoryServer;
 

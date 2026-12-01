@@ -45,8 +45,14 @@ else. If the contract changes, update `docs/openapi.yaml` and `shared/types.ts` 
 - Services throw the classes in `services/errors.ts` (all extend `DomainError`), never
   HTTP status codes, and never touch `req`/`res`.
 - `middleware/errorHandler.ts` is the only place that maps errors to responses:
-  `ValidationError` 400, `NotFoundError` 404, `DoubleBookingError` and
-  `StatusTransitionError` 409, anything else 500. Every error body is `ErrorResponse`.
+  `ValidationError` 400, `UnauthorizedError` 401, `ForbiddenError` 403, `NotFoundError`
+  404, `DoubleBookingError` and `StatusTransitionError` 409, anything else 500 with a
+  generic message (the real error is only logged). Every error body is `ErrorResponse`.
+- Security (Lab 10): every `/reservations` route goes through `requireAuth` plus an owner
+  check from `middleware/auth.ts`. The user id comes from the JWT, never from the request.
+  `middleware/sanitize.ts` runs on all requests. Mongo operators in service queries must be
+  wrapped in `mongoose.trusted()` because `sanitizeFilter` is on. See
+  `docs/security-audit.md`.
 - Controllers have no try/catch. Express 5 forwards a rejected async handler to the error
   middleware. A new error type means a new `DomainError` subclass plus one line in
   `statusForDomainError()`, not a catch block in a controller.

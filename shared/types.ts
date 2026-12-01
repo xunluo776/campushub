@@ -47,3 +47,9 @@ export interface ErrorResponse {
   code: string;
   message: string;
 }
+
+// Response of POST /auth/dev-token (dev/test only). The token goes in the
+// "Authorization: Bearer <token>" header of every /reservations request.
+export interface DevTokenResponse {
+  token: string;
+}

@@ -4,8 +4,10 @@ import { ErrorResponse } from '../../shared/types';
 import {
   DomainError,
   DoubleBookingError,
+  ForbiddenError,
   NotFoundError,
   StatusTransitionError,
+  UnauthorizedError,
   ValidationError,
 } from '../services/errors';
 
@@ -19,6 +21,12 @@ function sendError(res: Response, status: number, code: string, message: string)
 function statusForDomainError(error: DomainError): number {
   if (error instanceof ValidationError) {
     return 400;
+  }
+  if (error instanceof UnauthorizedError) {
+    return 401;
+  }
+  if (error instanceof ForbiddenError) {
+    return 403;
   }
   if (error instanceof NotFoundError) {
     return 404;
@@ -59,10 +67,12 @@ export function errorHandler(
     return;
   }
 
-  let message = 'Internal server error';
+  // The real error (which can include database or stack details) only goes to the
+  // server log. The client gets a generic message so internals don't leak (Lab 10 audit).
+  let details = String(error);
   if (error instanceof Error) {
-    message = error.message;
+    details = error.message;
   }
-  console.error('Unhandled error:', message);
-  sendError(res, 500, 'INTERNAL_ERROR', message);
+  console.error('Unhandled error:', details);
+  sendError(res, 500, 'INTERNAL_ERROR', 'Internal server error');
 }

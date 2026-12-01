@@ -3,6 +3,7 @@ import request from 'supertest';
 import app from '../../app';
 import { ReservationModel } from '../../models/Reservation.model';
 import { ResourceModel } from '../../models/Resource.model';
+import { issueDevToken } from '../../services/auth.service';
 
 // End-to-end HTTP tests: real Express app (routes -> controllers -> services -> models)
 // against the in-memory MongoDB from src/test/setup.ts. Nothing is mocked except where a
@@ -14,6 +15,11 @@ const START = '2026-12-01T10:00:00.000Z';
 const END = '2026-12-01T11:00:00.000Z';
 
 let roomId: string;
+
+// Since Lab 10 every /reservations route needs a JWT for the user making the request.
+function authHeader(userId = 'user-456'): string {
+  return `Bearer ${issueDevToken(userId)}`;
+}
 
 beforeEach(async () => {
   const [room] = await ResourceModel.insertMany([
@@ -37,6 +43,7 @@ afterEach(() => {
 function bookRoom(startTime = START, endTime = END, userId = 'user-456'): request.Test {
   return request(app)
     .post(`${API}/reservations`)
+    .set('Authorization', authHeader(userId))
     .send({ resourceId: roomId, userId, startTime, endTime });
 }
 
@@ -92,6 +99,7 @@ describe('POST /api/v1/reservations', () => {
     const body = { resourceId: roomId, userId: 'user-456', startTime: START, endTime: END };
     const res = await request(app)
       .post(`${API}/reservations`)
+      .set('Authorization', authHeader())
       .send({ ...body, ...patch });
 
     expect(res.status).toBe(400);
@@ -101,6 +109,7 @@ describe('POST /api/v1/reservations', () => {
   it('returns 400 RESOURCE_NOT_FOUND for a resource that does not exist', async () => {
     const res = await request(app)
       .post(`${API}/reservations`)
+      .set('Authorization', authHeader('u'))
       .send({ resourceId: UNKNOWN_ID, userId: 'u', startTime: START, endTime: END });
 
     expect(res.status).toBe(400);
@@ -120,13 +129,15 @@ describe('POST /api/v1/reservations', () => {
     });
   });
 
-  it('returns 500 INTERNAL_ERROR when the database fails', async () => {
+  it('returns 500 INTERNAL_ERROR without leaking the real error when the database fails', async () => {
     jest.spyOn(ResourceModel, 'exists').mockRejectedValueOnce(new Error('database is down'));
+    jest.spyOn(console, 'error').mockImplementation(() => {});
 
     const res = await bookRoom();
 
+    // Lab 10: the database error is logged on the server, the client only gets this
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ code: 'INTERNAL_ERROR', message: 'database is down' });
+    expect(res.body).toEqual({ code: 'INTERNAL_ERROR', message: 'Internal server error' });
   });
 });
 
@@ -172,17 +183,24 @@ describe('GET /api/v1/reservations/user/:userId', () => {
     const first = await bookRoom();
     await bookRoom('2026-12-01T12:00:00.000Z', '2026-12-01T13:00:00.000Z');
     await bookRoom('2026-12-01T14:00:00.000Z', '2026-12-01T15:00:00.000Z', 'someone-else');
-    await request(app).patch(`${API}/reservations/${first.body.id}/cancel`).expect(200);
+    await request(app)
+      .patch(`${API}/reservations/${first.body.id}/cancel`)
+      .set('Authorization', authHeader())
+      .expect(200);
 
-    const res = await request(app).get(`${API}/reservations/user/user-456`);
+    const res = await request(app)
+      .get(`${API}/reservations/user/user-456`)
+      .set('Authorization', authHeader());
 
     expect(res.status).toBe(200);
     expect(res.body.map((r: { status: string }) => r.status)).toEqual(['CANCELLED', 'PENDING']);
   });
 
-  it('returns 400 for a blank userId', async () => {
-    const res = await request(app).get(`${API}/reservations/user/%20`);
-    expect(res.status).toBe(400);
+  it('returns 403 for a blank userId (it can never match the token user)', async () => {
+    const res = await request(app)
+      .get(`${API}/reservations/user/%20`)
+      .set('Authorization', authHeader());
+    expect(res.status).toBe(403);
   });
 });
 
@@ -191,8 +209,8 @@ describe('PATCH /api/v1/reservations/:id/cancel and /confirm', () => {
     const created = await bookRoom();
     const url = `${API}/reservations/${created.body.id}/cancel`;
 
-    const first = await request(app).patch(url);
-    const second = await request(app).patch(url);
+    const first = await request(app).patch(url).set('Authorization', authHeader());
+    const second = await request(app).patch(url).set('Authorization', authHeader());
 
     expect(first.status).toBe(200);
     expect(first.body.status).toBe('CANCELLED');
@@ -205,8 +223,8 @@ describe('PATCH /api/v1/reservations/:id/cancel and /confirm', () => {
     const created = await bookRoom();
     const url = `${API}/reservations/${created.body.id}/confirm`;
 
-    const first = await request(app).patch(url);
-    const second = await request(app).patch(url);
+    const first = await request(app).patch(url).set('Authorization', authHeader());
+    const second = await request(app).patch(url).set('Authorization', authHeader());
 
     expect(first.status).toBe(200);
     expect(first.body.status).toBe('CONFIRMED');
@@ -214,13 +232,17 @@ describe('PATCH /api/v1/reservations/:id/cancel and /confirm', () => {
   });
 
   it.each(['cancel', 'confirm'])('returns 404 for an unknown id on /%s', async (action) => {
-    const res = await request(app).patch(`${API}/reservations/${UNKNOWN_ID}/${action}`);
+    const res = await request(app)
+      .patch(`${API}/reservations/${UNKNOWN_ID}/${action}`)
+      .set('Authorization', authHeader());
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('RESERVATION_NOT_FOUND');
   });
 
   it.each(['cancel', 'confirm'])('returns 400 for a malformed id on /%s', async (action) => {
-    const res = await request(app).patch(`${API}/reservations/abc/${action}`);
+    const res = await request(app)
+      .patch(`${API}/reservations/abc/${action}`)
+      .set('Authorization', authHeader());
     expect(res.status).toBe(400);
   });
 });

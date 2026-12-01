@@ -9,7 +9,8 @@ servers:
   - url: http://localhost:3000/api/v1
     description: Local Development Server
 
-# No endpoint requires auth yet. JWT comes with the auth module in a later lab.
+# Resources and health are public. Every /reservations operation needs a JWT
+# (bearerAuth) and only works on the caller's own reservations (Lab 10).
 security: []
 
 tags:
@@ -17,8 +18,53 @@ tags:
     description: Campus resources that can be reserved.
   - name: Reservations
     description: Time-slotted reservations made against a resource.
+  - name: Auth
+    description: Dev/test token issuing until real login exists.
 
 paths:
+  /auth/dev-token:
+    post:
+      tags:
+        - Auth
+      summary: Get a dev JWT for a user (dev/test only)
+      description: >-
+        Signs a one hour JWT whose subject is the given userId. There is no login yet, so this
+        is only enabled outside production (returns 404 when NODE_ENV is production).
+      operationId: createDevToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userId
+              properties:
+                userId:
+                  type: string
+                  minLength: 1
+            example:
+              userId: user-456
+      responses:
+        '200':
+          description: The signed token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DevTokenResponse'
+        '400':
+          description: userId is missing or not a non-empty string.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Disabled in production.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /resources:
     get:
       tags:
@@ -74,6 +120,8 @@ paths:
         Creates a time-slotted reservation for a resource. The request fails with 409 Conflict
         when the resource is already reserved for an overlapping time block.
       operationId: createReservation
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -110,6 +158,10 @@ paths:
               example:
                 code: DOUBLE_BOOKING
                 message: Resource is already reserved for this time slot.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -120,6 +172,8 @@ paths:
       summary: List a user's reservations
       description: Returns every reservation for one user, cancelled ones included, sorted by startTime.
       operationId: listReservationsByUser
+      security:
+        - bearerAuth: []
       parameters:
         - name: userId
           in: path
@@ -147,6 +201,10 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: userId must be a non-empty string.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -159,6 +217,8 @@ paths:
         Moves a PENDING or CONFIRMED reservation to CANCELLED. A cancelled reservation no longer
         blocks its time slot, so the slot can be booked again right away.
       operationId: cancelReservation
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/ReservationId'
       responses:
@@ -181,6 +241,10 @@ paths:
               example:
                 code: INVALID_STATUS_TRANSITION
                 message: Reservation is CANCELLED and cannot be changed to CANCELLED.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -192,6 +256,8 @@ paths:
       description: >-
         Moves a PENDING reservation to CONFIRMED.
       operationId: confirmReservation
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/ReservationId'
       responses:
@@ -214,6 +280,10 @@ paths:
               example:
                 code: INVALID_STATUS_TRANSITION
                 message: Reservation is CANCELLED and cannot be changed to CONFIRMED.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -256,9 +326,41 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
           example:
             code: INTERNAL_ERROR
-            message: Internal server error.
+            message: Internal server error
+    Unauthorized:
+      description: No token, or the token is invalid or expired.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: UNAUTHORIZED
+            message: Authentication required.
+    Forbidden:
+      description: The token's user does not own this reservation (or userId is someone else's).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: FORBIDDEN
+            message: You can only change your own reservations.
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
 
   schemas:
+    DevTokenResponse:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          description: 'JWT to send as "Authorization: Bearer <token>".'
     ResourceType:
       type: string
       description: The kind of campus resource.

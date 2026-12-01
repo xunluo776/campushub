@@ -1,4 +1,4 @@
-import { isObjectIdOrHexString } from 'mongoose';
+import { isObjectIdOrHexString, trusted } from 'mongoose';
 
 import { ReservationDocument, ReservationModel } from '../models/Reservation.model';
 import { ResourceModel } from '../models/Resource.model';
@@ -12,8 +12,15 @@ import {
 
 // ISO 8601 date-time, which is what format: date-time means in the contract. The groups
 // are year, month, day, hour, minute, second, fraction, then the offset sign/hours/minutes.
+// The fraction used to be (\.\d+)? which is a repeat inside a repeated group, flagged by
+// eslint security/detect-unsafe-regex as a ReDoS risk. Now it's capped at 9 digits
+// (nanoseconds) and written as "fraction or nothing", so no group is repeated at all.
 const ISO_DATE_TIME =
-  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|([+-])(\d{2}):(\d{2}))$/;
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,9}|)(Z|([+-])(\d{2}):(\d{2}))$/;
+
+// The longest valid value is 35 chars (9 digit fraction + offset). Anything longer is
+// rejected before the regex even runs.
+const MAX_DATE_TIME_LENGTH = 35;
 
 const ALLOWED_STATUSES: ReservationStatus[] = ['PENDING', 'CONFIRMED', 'CANCELLED'];
 
@@ -21,6 +28,10 @@ const ALLOWED_STATUSES: ReservationStatus[] = ['PENDING', 'CONFIRMED', 'CANCELLE
 const ACTIVE_STATUSES: ReservationStatus[] = ['PENDING', 'CONFIRMED'];
 
 function readString(payload: Record<string, unknown>, field: string): string | undefined {
+  // field is always a hardcoded name ('resourceId', 'userId', ...) and never comes from
+  // the request, so this isn't an object injection. Prototype keys like __proto__ are
+  // already stripped from the body by middleware/sanitize.ts.
+  // eslint-disable-next-line security/detect-object-injection
   const value = payload[field];
   if (typeof value === 'string' && value.trim() !== '') {
     return value;
@@ -29,6 +40,9 @@ function readString(payload: Record<string, unknown>, field: string): string | u
 }
 
 function isIsoDateTime(value: string): boolean {
+  if (value.length > MAX_DATE_TIME_LENGTH) {
+    return false;
+  }
   const match = ISO_DATE_TIME.exec(value);
   if (match === null) {
     return false;
@@ -189,9 +203,12 @@ export async function createReservation(body: unknown): Promise<Reservation> {
     // allowed. Only PENDING and CONFIRMED hold the slot, a CANCELLED one frees it.
     const conflict = await ReservationModel.exists({
       resourceId: input.resourceId,
-      status: { $in: ACTIVE_STATUSES },
-      startTime: { $lt: end },
-      endTime: { $gt: start },
+      // trusted() marks these as our own operators, so the global sanitizeFilter
+      // (config/database.ts) leaves them alone. None of the values come from the request
+      // as raw objects: start/end are Dates and the statuses are constants.
+      status: trusted({ $in: ACTIVE_STATUSES }),
+      startTime: trusted({ $lt: end }),
+      endTime: trusted({ $gt: start }),
     });
     if (conflict !== null) {
       throw new DoubleBookingError('Resource is already reserved for this time slot.');
@@ -237,7 +254,7 @@ async function changeStatus(
   }
 
   const updated = await ReservationModel.findOneAndUpdate(
-    { _id: id, status: { $in: from } },
+    { _id: id, status: trusted({ $in: from }) },
     { status: to },
     { returnDocument: 'after' },
   );
@@ -253,6 +270,19 @@ async function changeStatus(
   throw new StatusTransitionError(
     `Reservation is ${existing.status} and cannot be changed to ${to}.`,
   );
+}
+
+// Who owns a reservation. Used by middleware/auth.ts to stop users from cancelling or
+// confirming someone else's booking (IDOR).
+export async function getReservationOwner(id: unknown): Promise<string> {
+  if (typeof id !== 'string' || !isObjectIdOrHexString(id)) {
+    throw new ValidationError('VALIDATION_ERROR', 'id must be a valid reservation id.');
+  }
+  const existing = await ReservationModel.findById(id);
+  if (existing === null) {
+    throw new NotFoundError('RESERVATION_NOT_FOUND', 'No reservation exists with this id.');
+  }
+  return existing.userId;
 }
 
 // PENDING or CONFIRMED -> CANCELLED. Once cancelled, the slot no longer counts in the

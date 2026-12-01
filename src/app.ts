@@ -4,10 +4,13 @@ import { connectDatabase } from './config/database';
 import { config } from './config/env';
 import apiV1Router from './routes';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { sanitizeInput } from './middleware/sanitize';
 
 const app: Application = express();
 
 app.use(express.json());
+// strips Mongo operators / prototype keys from the body, rejects polluted query strings
+app.use(sanitizeInput);
 
 app.use('/api/v1', apiV1Router);
 

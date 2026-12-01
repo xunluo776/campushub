@@ -2,6 +2,7 @@ import axios from 'axios';
 
 import type {
   CreateReservationDTO,
+  DevTokenResponse,
   ErrorResponse,
   Reservation,
   Resource,
@@ -26,6 +27,23 @@ const api = axios.create({
   baseURL: '/api/v1',
   timeout: 15000,
 });
+
+// The /reservations routes need "Authorization: Bearer <jwt>" (Lab 10). useAuthToken
+// gets a token for the signed-in user and stores it here so every request sends it.
+export function setAuthToken(token: string | null): void {
+  if (token === null) {
+    delete api.defaults.headers.common.Authorization;
+  } else {
+    api.defaults.headers.common.Authorization = `Bearer ${token}`;
+  }
+}
+
+// POST /auth/dev-token. There's no real login yet, so this is how the "Signed in as"
+// box gets a token (the backend only allows it outside production).
+export async function fetchDevToken(userId: string): Promise<string> {
+  const response = await api.post<DevTokenResponse>('/auth/dev-token', { userId: userId });
+  return response.data.token;
+}
 
 // GET /resources, optionally filtered by type.
 export async function fetchResources(type?: string): Promise<Resource[]> {
@@ -88,6 +106,9 @@ export function getErrorMessage(error: unknown): string {
 
     if (status === 409 && isErrorResponse(data) && data.code === 'DOUBLE_BOOKING') {
       return CONFLICT_MESSAGE;
+    }
+    if (status === 401) {
+      return 'Your sign-in expired. Click Switch to sign in again.';
     }
     // 5xx messages are internal (e.g. a raw database error), and the dev proxy sends an
     // empty 5xx when the backend isn't running, so don't show the server's text here.

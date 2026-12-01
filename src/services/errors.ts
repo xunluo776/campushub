@@ -25,6 +25,20 @@ export class DoubleBookingError extends DomainError {
   }
 }
 
+// No token, or a token that is invalid or expired.
+export class UnauthorizedError extends DomainError {
+  constructor(message: string) {
+    super('UNAUTHORIZED', message);
+  }
+}
+
+// Valid token, but the user is trying to touch something that isn't theirs (IDOR).
+export class ForbiddenError extends DomainError {
+  constructor(message: string) {
+    super('FORBIDDEN', message);
+  }
+}
+
 // The reservation exists but its current status doesn't allow the requested change,
 // e.g. cancelling something that is already cancelled.
 export class StatusTransitionError extends DomainError {

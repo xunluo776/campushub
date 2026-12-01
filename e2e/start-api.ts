@@ -24,6 +24,10 @@ async function main(): Promise<void> {
   // importing anything from src/
   process.env.MONGO_URI = mongoServer.getUri();
   process.env.NODE_ENV = 'test';
+  // throwaway secret for the E2E run only (the reservation routes need JWTs since Lab 10)
+  if (process.env.JWT_SECRET === undefined) {
+    process.env.JWT_SECRET = 'e2e-only-jwt-secret-not-used-anywhere-real';
+  }
   if (process.env.PORT === undefined) {
     process.env.PORT = '3100';
   }

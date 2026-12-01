@@ -6,6 +6,12 @@ import { config } from './env';
 // failing. Turning it off makes them fail right away so the API returns a 500 quickly.
 mongoose.set('bufferCommands', false);
 
+// Second layer against NoSQL injection (after middleware/sanitize.ts): Mongoose wraps
+// any object with a $ key that shows up in a query filter in $eq, so it's matched as a
+// plain value instead of run as an operator. mongoose >= 9.11.4 is needed for this to
+// apply properly (GHSA-gg4r-jv3p-qx3c, fixed by npm audit fix in Lab 10).
+mongoose.set('sanitizeFilter', true);
+
 // Connects to MongoDB. The server can still boot without it, we just log the failure
 // so the health endpoint stays reachable during local development.
 export async function connectDatabase(): Promise<void> {

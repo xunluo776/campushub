@@ -3,8 +3,10 @@ import type { FormEvent, JSX } from 'react';
 
 import type { Resource } from './api/campushubApi';
 import BookingForm from './components/BookingForm';
+import ErrorBanner from './components/ErrorBanner';
 import ResourceList from './components/ResourceList';
 import UserReservations from './components/UserReservations';
+import { useAuthToken } from './hooks/useAuthToken';
 
 // There's no login yet, so the "current student" is just an id typed in the header.
 const DEFAULT_USER_ID = 'user-456';
@@ -15,6 +17,8 @@ function App(): JSX.Element {
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   // Goes up by one after each booking so My Bookings knows to reload.
   const [bookingsVersion, setBookingsVersion] = useState<number>(0);
+  // JWT for the signed-in user, needed by every /reservations request (Lab 10)
+  const auth = useAuthToken(userId);
 
   function handleSwitchUser(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -62,15 +66,23 @@ function App(): JSX.Element {
           />
         </div>
         <div className="space-y-6">
-          {/* key resets the form (times, messages) when a different resource is picked */}
-          <BookingForm
-            key={selectedResource === null ? 'none' : selectedResource.id}
-            resource={selectedResource}
-            userId={userId}
-            onBooked={handleBooked}
-          />
-          {/* key remounts it on a user switch so it shows the loading state, not the old list */}
-          <UserReservations key={userId} userId={userId} refreshKey={bookingsVersion} />
+          {auth.isLoading && <p className="text-sm text-gray-500">Signing in as {userId}...</p>}
+
+          {auth.error !== null && <ErrorBanner message={auth.error} onRetry={auth.retry} />}
+
+          {auth.isReady && (
+            <>
+              {/* key resets the form (times, messages) when a different resource is picked */}
+              <BookingForm
+                key={selectedResource === null ? 'none' : selectedResource.id}
+                resource={selectedResource}
+                userId={userId}
+                onBooked={handleBooked}
+              />
+              {/* key remounts it on a user switch so it shows the loading state, not the old list */}
+              <UserReservations key={userId} userId={userId} refreshKey={bookingsVersion} />
+            </>
+          )}
         </div>
       </main>
     </div>

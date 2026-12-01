@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import pluginSecurity from 'eslint-plugin-security';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
@@ -7,6 +8,8 @@ export default tseslint.config(
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  // Lab 10: security rules (object injection, unsafe regex, eval, child_process, etc.)
+  pluginSecurity.configs.recommended,
   {
     files: ['src/**/*.ts', 'shared/**/*.ts'],
     rules: {

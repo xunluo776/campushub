@@ -48,8 +48,21 @@ async function findResourceId(request: APIRequestContext, name: string): Promise
   throw new Error(`no resource called ${name}`);
 }
 
+// The reservation API needs a JWT for the user (Lab 10), same as the app gets one.
+async function authHeaders(
+  request: APIRequestContext,
+  userId: string,
+): Promise<Record<string, string>> {
+  const response = await request.post('/api/v1/auth/dev-token', { data: { userId: userId } });
+  expect(response.ok()).toBeTruthy();
+  const body = (await response.json()) as { token: string };
+  return { Authorization: `Bearer ${body.token}` };
+}
+
 async function getBookings(request: APIRequestContext, userId: string): Promise<ReservationJson[]> {
-  const response = await request.get(`/api/v1/reservations/user/${userId}`);
+  const response = await request.get(`/api/v1/reservations/user/${userId}`, {
+    headers: await authHeaders(request, userId),
+  });
   expect(response.ok()).toBeTruthy();
   return (await response.json()) as ReservationJson[];
 }
@@ -107,9 +120,10 @@ test.describe('Feature: Campus Resource Reservation Engine', () => {
   test.afterEach(async ({ request }) => {
     for (const userId of usersInTest) {
       const bookings = await getBookings(request, userId);
+      const headers = await authHeaders(request, userId);
       for (const booking of bookings) {
         if (booking.status !== 'CANCELLED') {
-          await request.patch(`/api/v1/reservations/${booking.id}/cancel`);
+          await request.patch(`/api/v1/reservations/${booking.id}/cancel`, { headers: headers });
         }
       }
     }
@@ -146,6 +160,7 @@ test.describe('Feature: Campus Resource Reservation Engine', () => {
       const otherStudent = newUserId(testInfo, 'other-student');
       const printerId = await findResourceId(request, '3D Printer A');
       const response = await request.post('/api/v1/reservations', {
+        headers: await authHeaders(request, otherStudent),
         data: {
           resourceId: printerId,
           userId: otherStudent,
