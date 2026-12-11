@@ -1,3 +1,4 @@
+import { SAMPLE_RESOURCES } from '../config/sampleResources';
 import { ResourceDocument, ResourceModel } from '../models/Resource.model';
 import { Resource, ResourceType } from '../../shared/types';
 import { ValidationError } from './errors';
@@ -66,4 +67,16 @@ export async function listResources(type: unknown, isAvailable: unknown): Promis
     resources.push(toResource(doc));
   }
   return resources;
+}
+
+// Loads the sample resources, but only into an empty collection, so a fresh deploy has
+// something to book and a restart never duplicates or overwrites real data.
+// Returns how many resources were added (0 if there were already some).
+export async function seedSampleResourcesIfEmpty(): Promise<number> {
+  const existing = await ResourceModel.countDocuments();
+  if (existing > 0) {
+    return 0;
+  }
+  await ResourceModel.insertMany(SAMPLE_RESOURCES);
+  return SAMPLE_RESOURCES.length;
 }

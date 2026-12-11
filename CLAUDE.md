@@ -90,8 +90,9 @@ else. If the contract changes, update `docs/openapi.yaml` and `shared/types.ts` 
 
 ## 6. Backend tests
 
-- `npm test` runs Jest. `npm run test:coverage` must stay above 80% statements and
-  branches for `src/services/` and `src/controllers/` (enforced in `jest.config.ts`).
+- `npm test` runs everything: Jest with coverage (`npm run test:unit`, must stay above 80%
+  statements and branches for `src/services/` and `src/controllers/`, enforced in
+  `jest.config.ts`), then the Playwright E2E suite (`npm run test:e2e`).
 - Unit tests go in `src/services/__tests__/`, Supertest HTTP tests in
   `src/routes/__tests__/`. Both use the in-memory MongoDB from `src/test/setup.ts`,
   which wipes every collection after each test. Never point tests at the real database.

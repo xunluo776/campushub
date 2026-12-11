@@ -1,0 +1,24 @@
+# Render Blueprint: deploys CampusHub as one Docker web service (API + React app).
+# In Render: New > Blueprint > pick this repo. Render asks for MONGO_URI (paste your
+# MongoDB Atlas connection string) and generates JWT_SECRET itself. PORT is set by Render.
+services:
+  - type: web
+    name: campushub
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      # class demo only: keeps the dev token endpoint on, since there is no real login yet
+      - key: ENABLE_DEMO_LOGIN
+        value: 'true'
+      # loads the 4 sample resources on first start if the database is empty
+      - key: SEED_SAMPLE_DATA
+        value: 'true'

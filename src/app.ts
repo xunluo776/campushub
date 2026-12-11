@@ -1,4 +1,5 @@
-import express, { Application } from 'express';
+import path from 'path';
+import express, { Application, NextFunction, Request, Response } from 'express';
 
 import { connectDatabase } from './config/database';
 import { config } from './config/env';
@@ -13,6 +14,22 @@ app.use(express.json());
 app.use(sanitizeInput);
 
 app.use('/api/v1', apiV1Router);
+
+// In the Docker image (and on Render) the API also serves the built React app, so the
+// whole thing runs as one service on one URL and the client's relative /api/v1 calls
+// just work. In local dev this is off and Vite serves the client instead.
+if (config.clientDistDir !== undefined) {
+  const clientDir = path.resolve(config.clientDistDir);
+  app.use(express.static(clientDir));
+  // any other GET that isn't an API call gets index.html (single page app)
+  app.use((req: Request, res: Response, next: NextFunction): void => {
+    if (req.method === 'GET' && !req.path.startsWith('/api/')) {
+      res.sendFile(path.join(clientDir, 'index.html'));
+      return;
+    }
+    next();
+  });
+}
 
 app.use(notFoundHandler);
 app.use(errorHandler);

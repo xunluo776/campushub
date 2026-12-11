@@ -105,7 +105,7 @@ The controllers are async and have no try/catch on purpose. Express 5 forwards a
 
 ## Remaining risks and next steps
 
-- **The dev token endpoint is a placeholder.** CampusHub still has no real login. `POST /auth/dev-token` signs a token for any `userId` so the client's "Signed in as" box and the tests keep working. It returns 404 when `NODE_ENV=production`, but a real login (passwords or campus SSO) has to replace it before CampusHub goes live.
+- **The dev token endpoint is a placeholder.** CampusHub still has no real login. `POST /auth/dev-token` signs a token for any `userId` so the client's "Signed in as" box and the tests keep working. It returns 404 when `NODE_ENV=production` unless `ENABLE_DEMO_LOGIN=true` is set. The class demo deploy on Render (Lab 12) sets that flag on purpose so the app can be used, which means anyone can get a token for any user id there. That's fine for sample data, but a real login (passwords or campus SSO) has to replace it before CampusHub holds real bookings.
 - **No rate limiting.** Booking and token requests can be spammed. Something like `express-rate-limit` should be added.
 - **No security headers.** `helmet` would add the usual headers (HSTS, `X-Content-Type-Options`, and so on). Not added in this lab, to keep the change small.
 - **No token revocation.** Tokens live for 1 hour and can't be cancelled early. The client keeps the token in memory only, not in localStorage.

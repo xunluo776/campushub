@@ -13,7 +13,8 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: 'html',
+  // plain list output in CI logs, the HTML report locally
+  reporter: process.env.CI ? 'list' : 'html',
 
   use: {
     // the React dev server, which proxies /api to the E2E API below

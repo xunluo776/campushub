@@ -1,4 +1,10 @@
-# Local MongoDB for development. Matches MONGO_URI in .env-example.
+# Full CampusHub stack in Docker: MongoDB + the production app container.
+#
+#   docker compose up --build      -> app on http://localhost:8080
+#   docker compose up -d mongo     -> only MongoDB, for local `npm run dev` (MONGO_URI in .env)
+#
+# JWT_SECRET is read from your .env file (compose loads it automatically), so no secret
+# is written in this file.
 services:
   mongo:
     image: mongo:7
@@ -6,6 +12,28 @@ services:
       - '27017:27017'
     volumes:
       - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      # 8080 on your machine, so it doesn't clash with `npm run dev` on 3000
+      - '8080:3000'
+    environment:
+      PORT: '3000'
+      NODE_ENV: production
+      MONGO_URI: mongodb://mongo:27017/campushub
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      # demo deploy: keep the dev token endpoint on, load sample resources if empty
+      ENABLE_DEMO_LOGIN: 'true'
+      SEED_SAMPLE_DATA: 'true'
 
 volumes:
   mongo-data:

@@ -9,11 +9,12 @@ const ALGORITHM = 'HS256';
 const TOKEN_LIFETIME = '1h';
 
 // CampusHub has no real login yet (the client just has a "Signed in as" box), so this
-// hands out a token for whatever userId is asked for. That's only OK for local dev and
-// tests, so it is switched off when NODE_ENV is production. A real login (passwords or
-// SSO) has to replace it before CampusHub goes live, see docs/security-audit.md.
+// hands out a token for whatever userId is asked for. That's only OK for local dev, tests
+// and the class demo deploy, so it is switched off in production unless
+// ENABLE_DEMO_LOGIN=true. A real login (passwords or SSO) has to replace it before
+// CampusHub is used for real, see docs/security-audit.md.
 export function issueDevToken(userId: unknown): string {
-  if (config.nodeEnv === 'production') {
+  if (config.nodeEnv === 'production' && !config.enableDemoLogin) {
     // look like the route doesn't exist at all
     throw new NotFoundError('NOT_FOUND', 'Route not found.');
   }

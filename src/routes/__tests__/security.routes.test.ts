@@ -189,6 +189,20 @@ describe('POST /api/v1/auth/dev-token', () => {
       config.nodeEnv = original;
     }
   });
+
+  it('stays on in production only when ENABLE_DEMO_LOGIN is set (class demo deploy)', async () => {
+    const originalEnv = config.nodeEnv;
+    const originalFlag = config.enableDemoLogin;
+    config.nodeEnv = 'production';
+    config.enableDemoLogin = true;
+    try {
+      const res = await request(app).post(`${API}/auth/dev-token`).send({ userId: 'alice' });
+      expect(res.status).toBe(200);
+    } finally {
+      config.nodeEnv = originalEnv;
+      config.enableDemoLogin = originalFlag;
+    }
+  });
 });
 
 describe('NoSQL injection and parameter pollution', () => {

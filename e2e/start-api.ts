@@ -4,19 +4,6 @@
 // starts from the same clean data.
 import { MongoMemoryServer } from 'mongodb-memory-server';
 
-// same resources as src/scripts/seed.ts
-const sampleResources = [
-  { name: 'Study Room 302', type: 'ROOM', location: 'Snell Library, Floor 3', isAvailable: true },
-  { name: 'Study Room 415', type: 'ROOM', location: 'Snell Library, Floor 4', isAvailable: false },
-  {
-    name: '3D Printer A',
-    type: 'EQUIPMENT',
-    location: 'Richards Hall, Makerspace',
-    isAvailable: true,
-  },
-  { name: 'Robotics Lab 1', type: 'LAB', location: 'ISEC, Room 142', isAvailable: true },
-];
-
 async function main(): Promise<void> {
   const mongoServer = await MongoMemoryServer.create();
 
@@ -34,12 +21,13 @@ async function main(): Promise<void> {
 
   const { default: app, initDatabase } = await import('../src/app');
   const { ResourceModel } = await import('../src/models/Resource.model');
+  const { SAMPLE_RESOURCES } = await import('../src/config/sampleResources');
 
   const connected = await initDatabase();
   if (!connected) {
     throw new Error('could not connect to the in-memory MongoDB');
   }
-  await ResourceModel.insertMany(sampleResources);
+  await ResourceModel.insertMany(SAMPLE_RESOURCES);
 
   const port = Number(process.env.PORT);
   app.listen(port, () => {

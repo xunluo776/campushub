@@ -11,9 +11,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src shared",
     "format": "prettier --write \"src/**/*.ts\" \"shared/**/*.ts\"",
-    "test": "jest",
+    "test": "npm run test:unit && npm run test:e2e",
     "test:coverage": "jest --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:unit": "jest --coverage"
   },
   "keywords": [],
   "author": "",

@@ -1,0 +1,14 @@
+# keep the build context small and never send secrets into the image
+.git
+**/node_modules
+**/dist
+coverage
+test-results
+playwright-report
+blob-report
+**/.env
+**/.env.local
+*.log
+.github
+e2e
+docs

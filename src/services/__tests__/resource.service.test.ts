@@ -1,6 +1,6 @@
 import { ResourceModel } from '../../models/Resource.model';
 import { ValidationError } from '../errors';
-import { listResources } from '../resource.service';
+import { listResources, seedSampleResourcesIfEmpty } from '../resource.service';
 
 // Same four resources as src/scripts/seed.ts.
 beforeEach(async () => {
@@ -71,4 +71,22 @@ describe('listResources', () => {
       );
     },
   );
+});
+
+describe('seedSampleResourcesIfEmpty', () => {
+  it('does nothing when resources already exist', async () => {
+    expect(await seedSampleResourcesIfEmpty()).toBe(0);
+    expect(await ResourceModel.countDocuments()).toBe(4);
+  });
+
+  it('loads the sample resources into an empty collection', async () => {
+    await ResourceModel.deleteMany({});
+
+    expect(await seedSampleResourcesIfEmpty()).toBe(4);
+    const names = (await listResources(undefined, undefined)).map((r) => r.name);
+    expect(names).toContain('Study Room 302');
+    // running it again doesn't duplicate anything
+    expect(await seedSampleResourcesIfEmpty()).toBe(0);
+    expect(await ResourceModel.countDocuments()).toBe(4);
+  });
 });
