@@ -8,9 +8,9 @@ The backend is Node.js, Express 5 and MongoDB (Mongoose) in strict TypeScript. T
 
 | | URL |
 |---|---|
-| Frontend app | https://campushub-REPLACE.onrender.com |
-| API health check | https://campushub-REPLACE.onrender.com/api/v1/health |
-| Screencast (5 min) | REPLACE_WITH_VIDEO_LINK |
+| Frontend app | https://campushub-s6td.onrender.com |
+| API health check | https://campushub-s6td.onrender.com/api/v1/health |
+| Screencast (5 min) | https://drive.google.com/file/d/1c6N7PAQME8gPRjone95ECWNTjWaWdpnB/view?usp=sharing |
 
 The app runs on Render's free plan, so the first request after a quiet period can take about a minute while the service wakes up.
 
@@ -142,7 +142,7 @@ npm run typecheck
 
 - **GitHub Actions** (`.github/workflows/ci.yml`) runs lint and the full `npm test` (Jest and Playwright) on every push and pull request to `main`.
 - **Auto-heal job:** when tests fail on a pull request, a script sends the failure log, the PR diff and the related source files to Gemini, applies the returned patch to non-test files under `src/`, reruns lint and tests, and opens a fix PR only if both pass.
-- **Deploy:** `render.yaml` is a Render Blueprint. Render builds the `Dockerfile` and redeploys on every push to `main`, and uses `/api/v1/health` as its health check.
+- **Deploy:** `render.yaml` is a Render Blueprint. Render builds the `Dockerfile` and uses `/api/v1/health` as its health check. The live service was created from the public repo URL, so a new version is deployed with **Manual Deploy** in the Render dashboard (connecting the repo through Render's GitHub app turns on auto-deploy for every push to `main`).
 
 ## Deploying your own copy
 
